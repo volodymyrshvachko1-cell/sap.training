@@ -1,0 +1,7 @@
+{
+  "Books": [
+    { "ID": "1", "Name": "Dune", "Author": "Frank Herbert", "Genre": "Sci-Fi", "ReleaseDate": "1965-08-01", "AvailableQuantity": 10, "editMode": false },
+    { "ID": "2", "Name": "1984", "Author": "George Orwell", "Genre": "Dystopian", "ReleaseDate": "1949-06-08", "AvailableQuantity": 7, "editMode": false },
+    { "ID": "3", "Name": "Hobbit", "Author": "J.R.R. Tolkien", "Genre": "Fantasy", "ReleaseDate": "1937-09-21", "AvailableQuantity": 5, "editMode": false }
+  ]
+}

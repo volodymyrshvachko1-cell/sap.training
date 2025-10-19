@@ -1,20 +1,24 @@
 sap.ui.define([
-    "sap/ui/model/json/JSONModel",
-    "sap/ui/Device"
-], 
-function (JSONModel, Device) {
-    "use strict";
+  "sap/ui/model/json/JSONModel",
+  "sap/ui/model/resource/ResourceModel"
+], function(JSONModel, ResourceModel) {
+  "use strict";
 
-    return {
-        /**
-         * Provides runtime information for the device the UI5 app is running on as a JSONModel.
-         * @returns {sap.ui.model.json.JSONModel} The device model.
-         */
-        createDeviceModel: function () {
-            var oModel = new JSONModel(Device);
-            oModel.setDefaultBindingMode("OneWay");
-            return oModel;
-        }
-    };
+  return {
+    createBooksModel: function() {
+      const oModel = new JSONModel();
 
+      oModel.setDefaultBindingMode(sap.ui.model.BindingMode.TwoWay);
+      oModel.loadData("model/books.json");
+
+      return oModel;
+    },
+    
+
+    createResourceModel: function(sBundleName) {
+      return new ResourceModel({
+        bundleName: sBundleName
+      });
+    }
+  };
 });

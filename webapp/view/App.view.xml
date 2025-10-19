@@ -1,59 +1,77 @@
-<mvc:View controllerName="training.controller.App"
+<mvc:View
+    controllerName="training.controller.App"
     xmlns:mvc="sap.ui.core.mvc"
-    xmlns="sap.m">
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    
     <Page id="page" title="{i18n>title}">
         <VBox class="sapUiSmallMargin">
             <Toolbar>
+                <Input id="filterTitle" placeholder="Filter by title"/>
+                <Select id="filterGenre" items="{genre>/}">
+                    <items>
+                        <core:Item key="{genre>key}" text="{genre>text}"/>
+                    </items>
+                </Select>
+                <Button text="Filter" press=".onApplyFilter"/>
+                <Button text="Clear Filter" press=".onClearFilter"/>
                 <Button text="Add Record" press=".onAddRecord"/>
                 <Button text="Delete Record" press=".onDeleteRecord"/>
                 <Button text="Sort by Name ↑" press=".onSortByNameAsc"/>
                 <Button text="Sort by Name ↓" press=".onSortByNameDesc"/>
             </Toolbar>
 
-        <Table
-            id="booksTable"
-            mode="SingleSelectLeft"
-            items="{
-                path: 'books>/Books'
-            }">
-            <columns>
-                <Column><Text text="Name"/></Column>
-                <Column><Text text="Author"/></Column>
-                <Column><Text text="Genre"/></Column>
-                <Column><Text text="Release Date"/></Column>
-                <Column><Text text="Available Quantity"/></Column>
-            </columns>
+            <Table
+                id="booksTable"
+                mode="SingleSelectLeft"
+                items="{books>/Books}">
 
-            <items>
-                <ColumnListItem>
-                  <cells>
-                    <Text text="{books>Name}"/>
-                    <Text text="{books>Author}"/>
-                    <Text text="{books>Genre}"/>
-                    <Text text="{books>ReleaseDate}"/>
-                    <Text text="{books>AvailableQuantity}"/>
-                </cells>
-              </ColumnListItem>
-            </items>
-        </Table>
-        <Dialog
-            id="addDialog"
-            title="Add New Book"
-            afterClose=".onDialogClose">
-        <VBox class="sapUiSmallMargin">
-            <Input id="inpName" placeholder="Name" />
-            <Input id="inpAuthor" placeholder="Author" />
-            <Input id="inpGenre" placeholder="Genre" />
-            <DatePicker id="inpDate" placeholder="Release Date" />
-            <Input id="inpQuantity" placeholder="Available Quantity" type="Number" />
+                <columns>
+                    <Column><Text text="Name"/></Column>
+                    <Column><Text text="Author"/></Column>
+                    <Column><Text text="Genre"/></Column>
+                    <Column><Text text="Release Date"/></Column>
+                    <Column><Text text="Available Quantity"/></Column>
+                    <Column><Text text="Actions"/></Column>
+                </columns>
+
+                <items>
+                    <ColumnListItem>
+                        <cells>
+                            <Input value="{books>Name}" visible="{books>editMode}"/>
+                            <Text text="{books>Name}" visible="{= !${books>editMode} }"/>
+
+                            <Text text="{books>Author}"/>
+                            <Text text="{books>Genre}"/>
+                            <Text text="{books>ReleaseDate}"/>
+                            <Text text="{books>AvailableQuantity}"/>
+
+                            <Button text="{= ${books>editMode} ? 'Save' : 'Edit' }" press=".onEditSave"/>
+                        </cells>
+                    </ColumnListItem>
+                </items>
+
+            </Table>
+
+            <Dialog
+                id="addDialog"
+                title="Add New Book"
+                afterClose=".onDialogClose">
+                <VBox class="sapUiSmallMargin">
+                    <Input id="inpName" placeholder="Name" />
+                    <Input id="inpAuthor" placeholder="Author" />
+                    <Input id="inpGenre" placeholder="Genre" />
+                    <DatePicker id="inpDate" placeholder="Release Date" />
+                    <Input id="inpQuantity" placeholder="Available Quantity" type="Number" />
+                </VBox>
+                <beginButton>
+                    <Button text="Save" press=".onSaveRecord"/>
+                </beginButton>
+                <endButton>
+                    <Button text="Cancel" press=".onDialogClose"/>
+                </endButton>
+            </Dialog>
+
         </VBox>
-    <beginButton>
-        <Button text="Save" press=".onSaveRecord"/>
-    </beginButton>
-    <endButton>
-        <Button text="Cancel" press=".onDialogClose"/>
-    </endButton>
-</Dialog>
-      </VBox>
     </Page>
 </mvc:View>

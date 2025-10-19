@@ -1,52 +1,53 @@
 sap.ui.define([
   "./Base.controller",
-  "sap/ui/model/json/JSONModel"
-], function(BaseController, JSONModel) {
+  "../model/models",
+  "sap/ui/model/json/JSONModel",
+  "sap/ui/model/Filter",
+  "sap/ui/model/FilterOperator"
+], function(BaseController, models, JSONModel, Filter, FilterOperator) {
   "use strict";
+
   return BaseController.extend("training.controller.App", {
+
     onInit: function() {
-      const oData = {
-        Books: [
-          { ID: "1", Name: "Dune", Author: "Frank Herbert", Genre: "Sci-Fi", ReleaseDate: "1965-08-01", AvailableQuantity: 10 },
-          { ID: "2", Name: "1984", Author: "George Orwell", Genre: "Dystopian", ReleaseDate: "1949-06-08", AvailableQuantity: 7 }
-        ]
-      };
-      const oModel = new JSONModel(oData);
-      this.getView().setModel(oModel, "books");
+      const oBooksModel = models.createBooksModel();
+      this.getView().setModel(oBooksModel, "books");
+
+
+      oBooksModel.attachRequestCompleted(() => {
+          const aBooks = oBooksModel.getProperty("/Books");
+          const aGenres = [...new Set(aBooks.map(b => b.Genre))];
+          const oGenreModel = new JSONModel(aGenres.map(g => ({ key: g, text: g })));
+          this.getView().setModel(oGenreModel, "genre"); // модель жанров
+        });
     },
+
     onAddRecord: function() {
-        const oDialog = this.byId("addDialog");
-        oDialog.open();
+      this.byId("addDialog").open();
     },
 
     onDialogClose: function() {
-        this.byId("addDialog").close();
+      this.byId("addDialog").close();
     },
 
     onSaveRecord: function() {
-        const oModel = this.getModel("books");
-        const aBooks = oModel.getProperty("/Books") || [];
+      const oModel = this.getModel("books");
+      const aBooks = oModel.getProperty("/Books") || [];
 
+      const oNewBook = {
+        ID: Date.now().toString(),
+        Name: this.byId("inpName").getValue(),
+        Author: this.byId("inpAuthor").getValue(),
+        Genre: this.byId("inpGenre").getValue(),
+        ReleaseDate: this.byId("inpDate").getDateValue()?.toISOString().slice(0,10) || "",
+        AvailableQuantity: parseInt(this.byId("inpQuantity").getValue(),10) || 0,
+        editMode: false
+      };
 
-        const oNewBook = {
-            ID: Date.now().toString(),
-            Name: this.byId("inpName").getValue(),
-            Author: this.byId("inpAuthor").getValue(),
-            Genre: this.byId("inpGenre").getValue(),
-            ReleaseDate: this.byId("inpDate").getDateValue()?.toISOString().slice(0, 10) || "",
-            AvailableQuantity: parseInt(this.byId("inpQuantity").getValue(), 10) || 0
-        };
+      oModel.setProperty("/Books", [...aBooks, oNewBook]);
 
-        // Добавляем новую запись
-        oModel.setProperty("/Books", [...aBooks, oNewBook]);
-
-        // Очистка и закрытие
-        this.byId("inpName").setValue("");
-        this.byId("inpAuthor").setValue("");
-        this.byId("inpGenre").setValue("");
-        this.byId("inpDate").setValue(null);
-        this.byId("inpQuantity").setValue("");
-        this.onDialogClose();
+      ["inpName","inpAuthor","inpGenre","inpDate","inpQuantity"].forEach(id => this.byId(id).setValue(""));
+      this.onDialogClose();
     },
 
     onDeleteRecord: function() {
@@ -55,58 +56,70 @@ sap.ui.define([
       if (!oSelected) return;
 
       const sPath = oSelected.getBindingContext("books").getPath();
-      const iIndex = parseInt(sPath.split("/")[2], 10);
+      const iIndex = parseInt(sPath.split("/")[2],10);
 
       const oModel = this.getModel("books");
       const aBooks = oModel.getProperty("/Books");
-
-
-      const aUpdated = aBooks.filter((_, index) => index !== iIndex);
-      oModel.setProperty("/Books", aUpdated);
+      oModel.setProperty("/Books", aBooks.filter((_, index) => index !== iIndex));
 
       oTable.removeSelections(true);
-    }, 
+    },
 
-    onSort: function(sField, bDescending) {
+    onSortByNameAsc: function() { this.onSort("Name", false); },
+    onSortByNameDesc: function() { this.onSort("Name", true); },
+
+    onSort: function(sField,bDescending){
       const oModel = this.getModel("books");
       const aBooks = oModel.getProperty("/Books");
+      if(!aBooks) return;
 
-
-      if (!aBooks || aBooks.length === 0) return;
-
-
-    const aSorted = [...aBooks].sort((a, b) => {
-        const vA = a[sField];
-        const vB = b[sField];
-
-
-    if (typeof vA === "number" && typeof vB === "number") {
-      return bDescending ? vB - vA : vA - vB;
-    }
-
-
-    if (sField === "ReleaseDate") {
-      const tA = new Date(vA).getTime();
-      const tB = new Date(vB).getTime();
-      return bDescending ? tB - tA : tA - tB;
-    }
-
-
-    return bDescending
-      ? vB.localeCompare(vA)
-      : vA.localeCompare(vB);
-    });
-
-    oModel.setProperty("/Books", aSorted);
+      const aSorted = [...aBooks].sort((a,b)=>{
+        const vA = a[sField]; const vB = b[sField];
+        if(typeof vA==="number" && typeof vB==="number") return bDescending? vB-vA: vA-vB;
+        if(sField==="ReleaseDate"){ const tA=new Date(vA).getTime(), tB=new Date(vB).getTime(); return bDescending? tB-tA: tA-tB; }
+        return bDescending? vB.localeCompare(vA): vA.localeCompare(vB);
+      });
+      oModel.setProperty("/Books", aSorted);
     },
 
-    onSortByNameAsc: function() {
-      this.onSort("Name", false); // ascending
+    onApplyFilter: function() {
+      const oTable = this.byId("booksTable");
+      const oBinding = oTable.getBinding("items");
+
+      const sTitle = this.byId("filterTitle").getValue();
+      const sGenre = this.byId("filterGenre").getSelectedKey();
+
+      const aFilters = [];
+
+      if(sTitle) {
+          aFilters.push(new Filter("Name", FilterOperator.Contains, sTitle));
+      }
+
+      if(sGenre) {
+          aFilters.push(new Filter("Genre", FilterOperator.EQ, sGenre));
+      }
+
+      oBinding.filter(aFilters);
     },
 
-    onSortByNameDesc: function() {
-      this.onSort("Name", true);  // descending
+    onClearFilter: function() {
+      const oTable = this.byId("booksTable");
+      const oBinding = oTable.getBinding("items");
+
+      this.byId("filterTitle").setValue("");
+      this.byId("filterGenre").setSelectedKey("");
+
+      oBinding.filter([]);
+    },
+
+    onEditSave: function(oEvent) {
+      const oButton = oEvent.getSource();
+      const oContext = oButton.getBindingContext("books");
+      const oData = oContext.getObject();
+      const oModel = this.getModel("books");
+
+      oModel.setProperty(oContext.getPath() + "/editMode", !oData.editMode);
     }
-    
+
   });
 });
